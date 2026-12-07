@@ -1,28 +1,29 @@
-# Resonanz Sanfona
+# Resonanz Sanfona v1.2 (VST3 — somente Windows x64)
 
-Plugin VST3 de sanfona (acordeão) com síntese por **modelagem física** e teclado na tela. Compilação automática para **Windows** via GitHub Actions.
+Instrumento VST3 de sanfona/acordeão por **modelagem física** (palhetas livres auto-oscilantes, fole com turbulência, câmara e corpo ressonante).
 
-## Como gerar o plugin
-1. Crie um repositório no GitHub e envie todos estes arquivos (incluindo a pasta `.github`).
-2. Abra a aba **Actions**: a compilação "Build Windows VST3" roda sozinha (ou clique em *Run workflow*).
-3. Ao terminar (~10 min), baixe o artefato **Resonanz-Sanfona-Windows-VST3**.
-4. Para gerar um Release com o ZIP anexado, crie uma tag: `git tag v1.0.0 && git push --tags`.
-
-## Instalação
-Copie a pasta `Resonanz Sanfona.vst3` para `C:\Program Files\Common Files\VST3` e faça um novo scan de plugins na sua DAW.
+## Novidades da v1.2
+- Palheta remodelada: a lingueta corta o ar em pulsos ao passar pela fenda, gerando o timbre rico e anasalado de sanfona (antes soava quase senoidal, como flauta).
+- Ruído de ar só no ataque da nota e padrão reduzido (0,05).
+- Corpo sem linhas de atraso com realimentação: fim do eco. Formantes largos e curtos de caixa de madeira.
+- Padrões: Corpo 0,3, Release 80 ms.
 
 ## Controles
-- **Registro**: Bandoneon, Musette, Master, Clarinete, Violino.
-- **Fole**: pressão de ar. Modulation wheel (CC1) e Expressão (CC11) também controlam o fole.
-- **Musette**: desafinação entre palhetas (cents).
-- **Brilho**, **Corpo** (ressonância da caixa), **Ataque**, **Soltura**, **Reverb**, **Volume**.
+Fole, Registro (Bandoneon, Master, Musette, Clarinete, Piccolo), Musette (desafinação), Ar, Corpo, Ataque, Release, Volume, Limiter e Teto.
+MIDI: velocity, CC11 (expressão/fole), CC2 (sopro), CC1 (aumenta o batimento musette).
 
-## Modelo físico
-Cada palheta livre é um oscilador massa-mola auto-excitado pela pressão do fole; o som é o fluxo de ar através da abertura não-linear da palheta, filtrado por ressonâncias de câmara e corpo.
+## Proteção de saída (fim do processBlock)
+ScopedNoDenormals, saneamento de NaN/Inf e denormals nos estados, filtro DC, limiter lookahead (~1,5 ms, teto padrão -0,3 dBFS), soft clip tanh e clamp em ±1,0.
+
+## Compilar no GitHub (Windows)
+1. Crie um repositório e envie esta pasta.
+2. O workflow `Build Windows VST3` roda sozinho em cada push (aba **Actions**).
+3. Baixe o artefato `ResonanzSanfona-VST3-Windows-x64`.
+4. Copie `Resonanz Sanfona.vst3` para `C:\Program Files\Common Files\VST3\`.
 
 ## Compilar localmente (Windows)
 Requer Visual Studio 2022 e CMake 3.22+:
 ```
-cmake -B build -G "Visual Studio 17 2022" -A x64
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
 ```

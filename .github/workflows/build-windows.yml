@@ -1,50 +1,19 @@
 name: Build Windows VST3
 on:
   push:
-    branches: [ main, master ]
-    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
-permissions:
-  contents: write
 jobs:
   build:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - name: Verify Visual Studio and CMake
-        shell: pwsh
-        run: |
-          cmake --version
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          if (-not (Test-Path $vswhere)) {
-            throw "vswhere.exe não foi encontrado no runner Windows 2022."
-          }
-          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if (-not $vs) {
-            throw "Visual Studio 2022 com ferramentas C++ x64/x86 não foi encontrado."
-          }
-          Write-Host "Visual Studio encontrado em: $vs"
       - name: Configure
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
       - name: Build
         run: cmake --build build --config Release --parallel
-      - name: Package
-        shell: pwsh
-        run: |
-          $src = Get-ChildItem -Path build -Recurse -Directory -Filter "Resonanz Sanfona.vst3" | Select-Object -First 1
-          if (-not $src) {
-            throw "O build terminou, mas o diretório Resonanz Sanfona.vst3 não foi encontrado."
-          }
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item -Recurse $src.FullName "dist/Resonanz Sanfona.vst3"
-          Compress-Archive -Path "dist/Resonanz Sanfona.vst3" -DestinationPath "Resonanz-Sanfona-Windows-VST3.zip"
-      - uses: actions/upload-artifact@v4
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
         with:
-          name: Resonanz-Sanfona-Windows-VST3
-          path: dist/
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: Resonanz-Sanfona-Windows-VST3.zip
+          name: ResonanzSanfona-VST3-Windows-x64
+          path: build/ResonanzSanfona_artefacts/Release/VST3/Resonanz Sanfona.vst3

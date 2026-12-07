@@ -6,36 +6,36 @@ on:
 
 jobs:
   build:
-    # GitHub-hosted Windows 2022 includes Visual Studio 2022 + MSVC.
-    runs-on: windows-latest
+    # Pinned image for a predictable Visual Studio 2022 environment.
+    runs-on: windows-2022
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      # Do not test for cl.exe on PATH: GitHub runners install MSVC,
-      # but the compiler is normally exposed through the VS developer
-      # environment rather than the default PowerShell PATH.
-      - name: Locate Visual Studio 2022 C++ tools
+      # Install the C++ workload explicitly. This avoids relying on the
+      # optional components preinstalled in a hosted runner image.
+      - name: Install Visual Studio 2022 C++ Build Tools
         shell: pwsh
         run: |
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          if (-not (Test-Path $vswhere)) {
-            throw "vswhere.exe was not found. The selected runner does not contain Visual Studio."
-          }
+          choco install visualstudio2022buildtools --yes --no-progress `
+            --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --quiet --norestart"
 
-          $vsPath = & $vswhere -latest -products '*' -version '[17.0,18.0)' `
-            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
-            -property installationPath
+      # Add MSBuild to PATH and initialize the MSVC x64 developer environment.
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
 
-          if (-not $vsPath) {
-            throw "Visual Studio 2022 with the MSVC x64/x86 C++ tools was not found."
-          }
+      - name: Initialize MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
 
-          Write-Host "Visual Studio 2022 found at: $vsPath"
-
-      - name: Show CMake version
-        run: cmake --version
+      - name: Verify compiler and CMake
+        shell: pwsh
+        run: |
+          where.exe cl
+          cl
+          cmake --version
 
       - name: Configure
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64

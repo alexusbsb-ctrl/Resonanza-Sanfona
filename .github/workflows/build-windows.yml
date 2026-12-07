@@ -6,25 +6,36 @@ on:
 
 jobs:
   build:
-    # Use the Windows Server 2022 image explicitly so the VS 2022
-    # generator and MSVC C++ toolchain are available.
-    runs-on: windows-2022
+    # GitHub-hosted Windows 2022 includes Visual Studio 2022 + MSVC.
+    runs-on: windows-latest
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Verify build tools
+      # Do not test for cl.exe on PATH: GitHub runners install MSVC,
+      # but the compiler is normally exposed through the VS developer
+      # environment rather than the default PowerShell PATH.
+      - name: Locate Visual Studio 2022 C++ tools
         shell: pwsh
         run: |
-          cmake --version
-          if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
-            $vswhere = "${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe"
-            if (Test-Path $vswhere) {
-              & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-            }
-            throw "MSVC C++ build tools were not found on this runner."
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) {
+            throw "vswhere.exe was not found. The selected runner does not contain Visual Studio."
           }
+
+          $vsPath = & $vswhere -latest -products '*' -version '[17.0,18.0)' `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+
+          if (-not $vsPath) {
+            throw "Visual Studio 2022 with the MSVC x64/x86 C++ tools was not found."
+          }
+
+          Write-Host "Visual Studio 2022 found at: $vsPath"
+
+      - name: Show CMake version
+        run: cmake --version
 
       - name: Configure
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
